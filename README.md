@@ -280,123 +280,154 @@ Data transfer instructions move data between registers and memory, or manipulate
 | **mfhi**            | `mfhi $t0`            | R    | `000000 00000 00000 01000 00000 010000`                 | Moves the value from `hi` register to `$t0`.                               |
 | **mflo**            | `mflo $t0`            | R    | `000000 00000 00000 01000 00000 010010`                 | Moves the value from `lo` register to `$t0`.                               |
 
-# MIPS Data Transfer Instructions
+# MIPS Data Transfer Instructions Explained
 
-## 1. lw (Load Word)
-**Example:** `lw $t0, 100($t1)`  
-- **Type:** I-type  
-- **Binary:** `100011 01001 01000 0000000001100100`  
-- **Fields:**  
-  - `op=100011` (lw)  
-  - `rs=01001` ($t1)  
-  - `rt=01000` ($t0)  
-  - `offset=0000000001100100` (100)  
-- **Action:** Loads word from memory[$t1 + 100] → $t0  
-- **Execution:**  
-  If $t1=0x1000 and memory[0x1064]=0x12345678 → $t0=0x12345678  
+## Instruction Table
 
-## 2. sw (Store Word)
-**Example:** `sw $t0, 100($t1)`  
-- **Type:** I-type  
-- **Binary:** `101011 01001 01000 0000000001100100`  
-- **Fields:** Same as lw  
-- **Action:** Stores word from $t0 → memory[$t1 + 100]  
-- **Execution:**  
-  If $t0=0xABCD1234 and $t1=0x2000 → memory[0x2064]=0xABCD1234  
+| Instruction          | Example               | Type | Binary Representation (Highlighted)                     | Description                                                                 |
+|----------------------|-----------------------|------|---------------------------------------------------------|-----------------------------------------------------------------------------|
+| **load word**        | `lw $t0, 100($t1)`    | I    | `100011 01001 01000 0000000001100100`                   | Loads a word from memory into register                                      |
+| **store word**       | `sw $t0, 100($t1)`    | I    | `101011 01001 01000 0000000001100100`                   | Stores a word from register into memory                                     |
+| **load upper immediate** | `lui $t0, 100`      | I    | `001111 00000 01000 0000000001100100`                   | Loads constant into upper 16 bits of register                               |
+| **load address**     | `la $t0, label`       | Pseudo | N/A (assembler converts to multiple instructions)       | Loads address of label into register (pseudo-instruction)                   |
+| **load immediate**   | `li $t0, 100`         | Pseudo | N/A (assembler converts to multiple instructions)       | Loads immediate value into register (pseudo-instruction)                    |
+| **move from hi**     | `mfhi $t0`            | R    | `000000 00000 00000 01000 00000 010000`                 | Copies value from hi register to general register                           |
+| **move from lo**     | `mflo $t0`            | R    | `000000 00000 00000 01000 00000 010010`                 | Copies value from lo register to general register                           |
+| **move**             | `move $t0, $t1`       | Pseudo | N/A (assembler converts to `addu $t0, $t1, $zero`)      | Copies value from one register to another (pseudo-instruction)              |
 
-## 3. lui (Load Upper Immediate)
-**Example:** `lui $t0, 0xABCD`  
-- **Type:** I-type  
-- **Binary:** `001111 00000 01000 1010101111001101`  
-- **Fields:**  
-  - `op=001111` (lui)  
-  - `rs=00000` (unused)  
-  - `rt=01000` ($t0)  
-  - `imm=1010101111001101` (0xABCD)  
-- **Action:** $t0 = imm << 16  
-- **Execution:**  
-  $t0 = 0xABCD0000  
+## Examples
 
-## 4. la (Load Address)
-**Example:** `la $t0, label`  
-- **Type:** Pseudo (expands to lui+ori)  
-- **Binary:** N/A (assembler generates actual instructions)  
-- **Action:** Loads address of label → $t0  
-- **Execution:**  
-  If label is at 0x10004000 → $t0=0x10004000  
+### 1. **lw** (Load Word)
+**Example:** `lw $t0, 100($t1)`
+- **Action:** Loads a word (32 bits) from memory address `$t1 + 100` into register `$t0`
+- **Binary:** `100011 01001 01000 0000000001100100`
+  - `op=100011 (lw)`, `rs=01001 ($t1)`, `rt=01000 ($t0)`, `offset=0000000001100100 (100)`
+- **Execution:**
+  - If `$t1 = 0x10000000`, then loads data from address `0x10000064` into `$t0`
 
-## 5. li (Load Immediate)
-**Example:** `li $t0, 0x12345678`  
-- **Type:** Pseudo (expands to lui+ori)  
-- **Binary:** N/A (assembler generates actual instructions)  
-- **Action:** Loads 32-bit immediate → $t0  
-- **Execution:**  
-  $t0 = 0x12345678  
+### 2. **sw** (Store Word)
+**Example:** `sw $t0, 100($t1)`
+- **Action:** Stores a word (32 bits) from register `$t0` into memory address `$t1 + 100`
+- **Binary:** `101011 01001 01000 0000000001100100`
+  - `op=101011 (sw)`, `rs=01001 ($t1)`, `rt=01000 ($t0)`, `offset=0000000001100100 (100)`
+- **Execution:**
+  - If `$t1 = 0x10000000` and `$t0 = 0x12345678`, then stores `0x12345678` at address `0x10000064`
 
-## 6. mfhi (Move From HI)
-**Example:** `mfhi $t0`  
-- **Type:** R-type  
-- **Binary:** `000000 00000 00000 01000 00000 010000`  
-- **Fields:**  
-  - `op=000000`  
-  - `funct=010000` (mfhi)  
-  - `rd=01000` ($t0)  
-- **Action:** $t0 = hi  
-- **Execution:**  
-  If hi=0x00000001 → $t0=0x00000001  
+### 3. **lui** (Load Upper Immediate)
+**Example:** `lui $t0, 0x1234`
+- **Action:** Loads the 16-bit immediate value into the upper 16 bits of `$t0`, sets lower 16 bits to 0
+- **Binary:** `001111 00000 01000 0001001000110100`
+  - `op=001111 (lui)`, `rt=01000 ($t0)`, `imm=0001001000110100 (0x1234)`
+- **Execution:**
+  - After execution: `$t0 = 0x12340000`
 
-## 7. mflo (Move From LO)
-**Example:** `mflo $t0`  
-- **Type:** R-type  
-- **Binary:** `000000 00000 00000 01000 00000 010010`  
-- **Fields:**  
-  - `funct=010010` (mflo)  
-- **Action:** $t0 = lo  
-- **Execution:**  
-  If lo=0xFFFFFFFF → $t0=0xFFFFFFFF  
+### 4. **la** (Load Address) - Pseudo-instruction
+**Example:** `la $t0, label`
+- **Action:** Loads the address of `label` into register `$t0`
+- **Implementation:** Typically expands to: `lui $t0, %hi(label)` followed by `ori $t0, $t0, %lo(label)`
+- **Execution:**
+  - If `label` is at address `0x10000064`, then `$t0 = 0x10000064`
+
+### 5. **li** (Load Immediate) - Pseudo-instruction
+**Example:** `li $t0, 0x12345678`
+- **Action:** Loads the 32-bit immediate value into register `$t0`
+- **Implementation:** Typically expands to: `lui $t0, 0x1234` followed by `ori $t0, $t0, 0x5678`
+- **Execution:**
+  - After execution: `$t0 = 0x12345678`
+
+### 6. **mfhi** (Move From HI)
+**Example:** `mfhi $t0`
+- **Action:** Copies the value from the special HI register to general register `$t0`
+- **Binary:** `000000 00000 00000 01000 00000 010000`
+  - `op=000000 (R-type)`, `rd=01000 ($t0)`, `funct=010000 (mfhi)`
+- **Execution:**
+  - If `hi = 0x12345678`, then `$t0 = 0x12345678`
+
+### 7. **mflo** (Move From LO)
+**Example:** `mflo $t0`
+- **Action:** Copies the value from the special LO register to general register `$t0`
+- **Binary:** `000000 00000 00000 01000 00000 010010`
+  - `op=000000 (R-type)`, `rd=01000 ($t0)`, `funct=010010 (mflo)`
+- **Execution:**
+  - If `lo = 0x12345678`, then `$t0 = 0x12345678`
+
+### 8. **move** - Pseudo-instruction
+**Example:** `move $t0, $t1`
+- **Action:** Copies the value from register `$t1` to register `$t0`
+- **Implementation:** Expands to `addu $t0, $t1, $zero`
+- **Execution:**
+  - If `$t1 = 0x12345678`, then `$t0 = 0x12345678`
+
+---
+# MIPS Conditional Branch Instructions Explained
+
+## Instruction Table
+
+| Instruction          | Example               | Type | Binary Representation (Highlighted)                     | Description                                                                 |
+|----------------------|-----------------------|------|---------------------------------------------------------|-----------------------------------------------------------------------------|
+| **beq**              | `beq $t0, $t1, label` | I    | `000100 01000 01001 0000000000000000`                   | Branch to label if $t0 equals $t1                                           |
+| **bne**              | `bne $t0, $t1, label` | I    | `000101 01000 01001 0000000000000000`                   | Branch to label if $t0 does not equal $t1                                   |
+| **bgt**              | `bgt $t0, $t1, label` | Pseudo | N/A (assembler converts to multiple instructions)       | Branch to label if $t0 is greater than $t1 (pseudo-instruction)             |
+| **bge**              | `bge $t0, $t1, label` | Pseudo | N/A (assembler converts to multiple instructions)       | Branch to label if $t0 is greater than or equal to $t1 (pseudo-instruction) |
+| **blt**              | `blt $t0, $t1, label` | Pseudo | N/A (assembler converts to multiple instructions)       | Branch to label if $t0 is less than $t1 (pseudo-instruction)                |
+| **ble**              | `ble $t0, $t1, label` | Pseudo | N/A (assembler converts to multiple instructions)       | Branch to label if $t0 is less than or equal to $t1 (pseudo-instruction)    |
+
+## Examples
+### 1. **beq** (Branch on Equal)
+**Example:** `beq $t0, $t1, loop`
+- **Action:** Branches to `loop` if the value in `$t0` equals the value in `$t1`
+- **Binary:** `000100 01000 01001 0000000000000100`
+  - `op=000100 (beq)`, `rs=01000 ($t0)`, `rt=01001 ($t1)`, `offset=0000000000000100 (4 words = 16 bytes)`
+- **Execution:**
+  - If `$t0 = 5` and `$t1 = 5`, program jumps to `loop`
+  - If `$t0 = 5` and `$t1 = 3`, program continues to next instruction
+
+### 2. **bne** (Branch on Not Equal)
+**Example:** `bne $t0, $t1, exit`
+- **Action:** Branches to `exit` if the value in `$t0` does not equal the value in `$t1`
+- **Binary:** `000101 01000 01001 0000000000000100`
+  - `op=000101 (bne)`, `rs=01000 ($t0)`, `rt=01001 ($t1)`, `offset=0000000000000100 (4 words = 16 bytes)`
+- **Execution:**
+  - If `$t0 = 5` and `$t1 = 3`, program jumps to `exit`
+  - If `$t0 = 5` and `$t1 = 5`, program continues to next instruction
+
+### 3. **bgt** (Branch on Greater Than) - Pseudo-instruction
+**Example:** `bgt $t0, $t1, greater`
+- **Action:** Branches to `greater` if `$t0` is greater than `$t1`
+- **Implementation:** Expands to `slt $at, $t1, $t0` followed by `bne $at, $zero, greater`
+- **Execution:**
+  - If `$t0 = 8` and `$t1 = 5`, program jumps to `greater`
+  - If `$t0 = 5` and `$t1 = 8`, program continues to next instruction
+
+### 4. **bge** (Branch on Greater Than or Equal) - Pseudo-instruction
+**Example:** `bge $t0, $t1, greater_equal`
+- **Action:** Branches to `greater_equal` if `$t0` is greater than or equal to `$t1`
+- **Implementation:** Expands to `slt $at, $t0, $t1` followed by `beq $at, $zero, greater_equal`
+- **Execution:**
+  - If `$t0 = 5` and `$t1 = 5`, program jumps to `greater_equal`
+  - If `$t0 = 8` and `$t1 = 5`, program jumps to `greater_equal`
+  - If `$t0 = 3` and `$t1 = 5`, program continues to next instruction
+
+### 5. **blt** (Branch on Less Than) - Pseudo-instruction
+**Example:** `blt $t0, $t1, less`
+- **Action:** Branches to `less` if `$t0` is less than `$t1`
+- **Implementation:** Expands to `slt $at, $t0, $t1` followed by `bne $at, $zero, less`
+- **Execution:**
+  - If `$t0 = 3` and `$t1 = 5`, program jumps to `less`
+  - If `$t0 = 5` and `$t1 = 3`, program continues to next instruction
+
+### 6. **ble** (Branch on Less Than or Equal) - Pseudo-instruction
+**Example:** `ble $t0, $t1, less_equal`
+- **Action:** Branches to `less_equal` if `$t0` is less than or equal to `$t1`
+- **Implementation:** Expands to `slt $at, $t1, $t0` followed by `beq $at, $zero, less_equal`
+- **Execution:**
+  - If `$t0 = 5` and `$t1 = 5`, program jumps to `less_equal`
+  - If `$t0 = 3` and `$t1 = 5`, program jumps to `less_equal`
+  - If `$t0 = 8` and `$t1 = 5`, program continues to next instruction
 
 ---
 
-### 4. Conditional Branch Instructions
-Control flow based on conditions.
 
-| Instruction | Example          | Type | Binary Representation (Highlighted) |
-|-------------|------------------|------|--------------------------------------|
-| beq         | `beq $t0, $t1, label` | I    | `000100 01000 01001 0000000000000100` |
-| bne         | `bne $t0, $t1, label` | I    | `000101 01000 01001 0000000000000100` |
-
-**Example Execution:**  
-`beq $t0, $t1, label`  
-- If `$t0 == $t1`, jump to `label`.
-
----
-
-### 5. Jump Instructions
-Unconditional jumps.
-
-| Instruction | Example          | Type | Binary Representation (Highlighted) |
-|-------------|------------------|------|--------------------------------------|
-| j           | `j label`        | J    | `000010 00000000000000000000000010` |
-| jal         | `jal label`      | J    | `000011 00000000000000000000000010` |
-
-**Example Execution:**  
-`j label`  
-- Jumps to `label`.
-
----
-
-### 6. System Calls
-Interact with the operating system.
-
-| Service       | Example          | Code | Result           |
-|---------------|------------------|------|------------------|
-| print_int     | `li $v0, 1`      | 1    | Prints an integer. |
-| exit          | `li $v0, 10`     | 10   | Terminates the program. |
-
-**Example Execution:**  
-`li $v0, 1` followed by `syscall` prints the integer in `$a0`.
-
----
 
 ## Conclusion
 This tutorial covers the essential aspects of the MIPS instruction set, including registers, instruction formats, and examples. By following this guide, beginners can gain a solid understanding of MIPS assembly programming and implement these instructions in their projects. Happy coding!
